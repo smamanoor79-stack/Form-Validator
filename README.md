@@ -1,88 +1,114 @@
-# ✓ My To-Do List
+# ◈ Form Validator
 
-A simple, clean to-do list web app built with pure HTML, CSS, and JavaScript — no frameworks, no dependencies.
-
----
-
-## Preview
-
-The app features a purple gradient background with a centered white card, smooth animations, and a responsive layout that works on all screen sizes.
+A sleek, dark-themed registration form with real-time client-side validation. Built with pure HTML, CSS, and vanilla JavaScript — no dependencies.
 
 ---
 
 ## Features
 
-- **Add tasks** — type and press Enter or click Add
-- **Complete tasks** — check the checkbox to mark as done (with strikethrough)
-- **Delete tasks** — remove individual tasks with the Delete button
-- **Filter view** — switch between All, Active, and Completed tasks
-- **Clear completed** — bulk-remove all finished tasks at once
-- **Persistent storage** — tasks are saved to `localStorage` and survive page refreshes
-- **Responsive design** — stacks gracefully on mobile screens
-- **XSS-safe** — user input is escaped before rendering
+- **Live validation** — each field is validated as you type and on blur
+- **Visual feedback** — green ✓ / red ✕ status icons, colored borders, and glow effects
+- **Password strength meter** — 4-segment bar (Weak → Fair → Strong)
+- **Confirm password check** — updates dynamically as either password field changes
+- **Submit guard** — the button stays disabled until every field passes validation
+- **Success screen** — animated confirmation panel after successful submission
+- **Reset flow** — "Start over" returns to the blank form with full animation
+
+---
+
+## Fields & Validation Rules
+
+| Field            | Rule |
+|------------------|------|
+| Full Name        | At least 2 characters |
+| Email Address    | Valid `you@domain.com` format |
+| Phone Number     | 7–15 digits, optional `+` prefix |
+| Role             | Must select an option |
+| Password         | 8+ characters, must include letters AND numbers |
+| Confirm Password | Must exactly match the Password field |
+
+---
+
+## Password Strength Scoring
+
+The strength bar fills 1–4 segments based on:
+
+| Criterion                        | Segments |
+|----------------------------------|----------|
+| Length ≥ 8                       | +1 |
+| Length ≥ 12                      | +1 |
+| Mixed case (upper + lower)       | +1 |
+| Contains a number                | +1 |
+| Contains a special character     | +1 (capped at 4 total) |
+
+Colors: 🔴 Weak (1) → 🟠 Fair (2) → 🟢 Strong (3–4)
 
 ---
 
 ## File Structure
 
 ```
-To do list/
-├── index.html   # App structure and markup
-├── style.css    # Styling, animations, and responsive layout
-└── script.js    # App logic, state management, and localStorage
+form-validator/
+│
+├── form-validator.html   ← Single-file app (HTML + CSS + JS)
+└── README.md             ← You are here
 ```
 
 ---
 
-## Getting Started
+## Usage
 
-No build tools or installs needed. Just open the file:
-
-```bash
-# Open directly in your browser
-open index.html
-```
-
-Or serve it locally to avoid any browser file-protocol quirks:
+Just open `form-validator.html` in any modern browser — no build step, no server, no dependencies.
 
 ```bash
-npx serve .
-# or
-python3 -m http.server 3000
+# Option 1: Double-click the file in your file explorer
+
+# Option 2: Serve locally with Python
+python -m http.server 8080
+# Then visit http://localhost:8080/form-validator.html
 ```
-
-Then visit `http://localhost:3000`.
-
----
-
-## How It Works
-
-| Action | How |
-|---|---|
-| Add a task | Type in the input and press **Enter** or click **Add** |
-| Complete a task | Tick the checkbox on the left |
-| Delete a task | Click the red **Delete** button |
-| Filter tasks | Click **All**, **Active**, or **Completed** |
-| Remove done tasks | Click **Clear Completed** at the bottom |
-
-Tasks are stored as a JSON array in `localStorage` under the key `tasks`, so your list is always there when you come back.
 
 ---
 
 ## Tech Stack
 
-- **HTML5** — semantic structure
-- **CSS3** — gradients, transitions, keyframe animations, flexbox, media queries
-- **Vanilla JavaScript** — DOM manipulation, event listeners, localStorage API
+| Layer      | Details |
+|------------|---------|
+| HTML       | Semantic structure, accessible labels |
+| CSS        | CSS Variables, keyframe animations, grid & flex layout |
+| JavaScript | Vanilla ES6+, event-driven validation, no frameworks |
+| Fonts      | Google Fonts — DM Serif Display + DM Mono |
+
+---
+
+## Customization
+
+All design tokens live at the top of the `<style>` block as CSS variables:
+
+```css
+:root {
+  --accent:  #7c6dfa;   /* Primary color (purple) */
+  --success: #3dd68c;   /* Valid state (green) */
+  --error:   #f05d5e;   /* Invalid state (red) */
+  --bg:      #0d0d0f;   /* Page background */
+  --surface: #16161a;   /* Card background */
+}
+```
+
+Change them to instantly retheme the entire form.
+
+To add a new field:
+1. Add the HTML field block with a matching `id`
+2. Add a validator function in the `validators` object
+3. Add hint strings in the `hints` object
+4. Register it in the `fields` map
 
 ---
 
 ## Browser Support
 
-Works in all modern browsers (Chrome, Firefox, Safari, Edge). Requires `localStorage` support.
+Works in all modern browsers (Chrome, Firefox, Safari, Edge). No polyfills needed.
 
 ---
 
-## License
-
-MIT — free to use and modify.
+*Built with pure HTML · CSS · JavaScript*
