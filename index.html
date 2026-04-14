@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Form Validator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --border: #2a2a35;
+      --border-focus: #7c6dfa;
+      --accent: #7c6dfa;
+      --accent-glow: rgba(124, 109, 250, 0.18);
+      --success: #3dd68c;
+      --success-glow: rgba(61, 214, 140, 0.15);
+      --error: #f05d5e;
+      --error-glow: rgba(240, 93, 94, 0.15);
+      --text: #e8e8f0;
+      --muted: #5c5c75;
+      --label: #a0a0c0;
+      --font-display: 'DM Serif Display', Georgia, serif;
+      --font-mono: 'DM Mono', 'Courier New', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 109, 250, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 109, 250, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Radial glow behind card */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,109,250,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3rem 2.5rem;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(124,109,250,0.08);
+      animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(32px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 2.4rem;
+      letter-spacing: 0.02em;
+    }
+
+    .field {
+      margin-bottom: 1.4rem;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 0.5rem;
+      transition: color 0.2s;
+    }
+
+    .field:focus-within label { color: var(--accent); }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .icon {
+      position: absolute;
+      left: 14px;
+      color: var(--muted);
+      font-size: 1rem;
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+
+    .field:focus-within .icon { color: var(--accent); }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      padding: 0.78rem 2.8rem 0.78rem 2.8rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select { cursor: pointer; }
+
+    input::placeholder { color: var(--muted); }
+
+    input:focus, select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .field.valid input,
+    .field.valid select {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px var(--success-glow);
+    }
+
+    .field.invalid input,
+    .field.invalid select {
+      border-color: var(--error);
+      box-shadow: 0 0 0 3px var(--error-glow);
+    }
+
+    .status-icon {
+      position: absolute;
+      right: 14px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      transform: scale(0.5);
+      pointer-events: none;
+    }
+
+    .field.valid .status-icon,
+    .field.invalid .status-icon {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .field.valid .status-icon::before { content: '✓'; color: var(--success); }
+    .field.invalid .status-icon::before { content: '✕'; color: var(--error); }
+
+    .hint {
+      font-size: 0.7rem;
+      margin-top: 0.4rem;
+      padding-left: 0.2rem;
+      color: var(--muted);
+      min-height: 1em;
+      transition: color 0.2s;
+      letter-spacing: 0.01em;
+    }
+
+    .field.invalid .hint { color: var(--error); }
+    .field.valid .hint { color: var(--success); }
+
+    /* Password strength bar */
+    .strength-bar {
+      display: flex;
+      gap: 4px;
+      margin-top: 0.5rem;
+    }
+
+    .strength-seg {
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: background 0.35s;
+    }
+
+    .strength-seg.weak   { background: var(--error); }
+    .strength-seg.fair   { background: #f5a623; }
+    .strength-seg.strong { background: var(--success); }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2rem 0;
+    }
+
+    /* Submit button */
+    .btn {
+      width: 100%;
+      padding: 0.9rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7c6dfa 0%, #5b4fd8 100%);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 4px 20px rgba(124,109,250,0.35);
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover:not(:disabled)::before { opacity: 1; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(124,109,250,0.45); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Success panel */
+    .success-panel {
+      display: none;
+      text-align: center;
+      padding: 2rem 0 1rem;
+      animation: fadeIn 0.5s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .success-panel.show { display: block; }
+
+    .success-circle {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--success-glow);
+      border: 2px solid var(--success);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      margin: 0 auto 1.2rem;
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to   { transform: scale(1); }
+    }
+
+    .success-panel h2 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .success-panel p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      margin-top: 1.5rem;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--label);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.5rem 1.2rem;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <!-- Form view -->
+  <div id="formView">
+    <p class="card-tag">// Registration</p>
+    <h1>Join the <em>grid.</em></h1>
+    <p class="subtitle">Fill in the fields — every input is validated live.</p>
+
+    <div class="field" id="f-name">
+      <label for="name">Full Name</label>
+      <div class="input-wrap">
+        <span class="icon">◈</span>
+        <input type="text" id="name" placeholder="Smama Noor" autocomplete="off"/>
+        <span class="status-icon"></span>
+      </div>
+      <p class="hint" id="hint-name">At least 2 characters</p>
+    </div>
+
+    <div class="field" id="f-email">
+      <label for="email">Email Address</label>
+      <div class="input-wrap">
+        <span class="icon">@</span>
+        <input type="text" id="email" placeholder="ada@example.com" autocomplete="off"/>
+        <span class="status-icon"></span>
+      </div>
+      <p class="hint" id="hint-email">Must be a valid email</p>
+    </div>
+
+    <div class="field" id="f-phone">
+      <label for="phone">Phone Number</label>
+      <div class="input-wrap">
+        <span class="icon">☏</span>
+        <input type="text" id="phone" placeholder="+92 000 000 000" autocomplete="off"/>
+        <span class="status-icon"></span>
+      </div>
+      <p class="hint" id="hint-phone">7–15 digits, optional + prefix</p>
+    </div>
+
+    <div class="field" id="f-role">
+      <label for="role">Role</label>
+      <div class="input-wrap">
+        <span class="icon">▸</span>
+        <select id="role">
+          <option value="">Select a role…</option>
+          <option value="dev">Developer</option>
+          <option value="design">Designer</option>
+          <option value="pm">Product Manager</option>
+          <option value="other">Other</option>
+        </select>
+        <span class="status-icon"></span>
+      </div>
+      <p class="hint" id="hint-role">Please choose one</p>
+    </div>
+
+    <div class="field" id="f-pass">
+      <label for="pass">Password</label>
+      <div class="input-wrap">
+        <span class="icon">⬡</span>
+        <input type="password" id="pass" placeholder="Min 8 chars" autocomplete="new-password"/>
+        <span class="status-icon"></span>
+      </div>
+      <div class="strength-bar">
+        <div class="strength-seg" id="seg1"></div>
+        <div class="strength-seg" id="seg2"></div>
+        <div class="strength-seg" id="seg3"></div>
+        <div class="strength-seg" id="seg4"></div>
+      </div>
+      <p class="hint" id="hint-pass">8+ chars, mix of letters & numbers</p>
+    </div>
+
+    <div class="field" id="f-confirm">
+      <label for="confirm">Confirm Password</label>
+      <div class="input-wrap">
+        <span class="icon">⬡</span>
+        <input type="password" id="confirm" placeholder="Repeat password" autocomplete="new-password"/>
+        <span class="status-icon"></span>
+      </div>
+      <p class="hint" id="hint-confirm">Must match your password</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="btn" id="submitBtn" disabled>Submit Registration</button>
+  </div>
+
+  <!-- Success view -->
+  <div class="success-panel" id="successPanel">
+    <div class="success-circle">✓</div>
+    <h2>You're <em>in.</em></h2>
+    <p>Registration validated successfully.<br>Welcome to the grid.</p>
+    <button class="reset-btn" id="resetBtn">← Start over</button>
+  </div>
+</div>
+
+<script>
+  const fields = {
+    name:    { el: document.getElementById('name'),    wrap: document.getElementById('f-name'),    hint: document.getElementById('hint-name') },
+    email:   { el: document.getElementById('email'),   wrap: document.getElementById('f-email'),   hint: document.getElementById('hint-email') },
+    phone:   { el: document.getElementById('phone'),   wrap: document.getElementById('f-phone'),   hint: document.getElementById('hint-phone') },
+    role:    { el: document.getElementById('role'),    wrap: document.getElementById('f-role'),    hint: document.getElementById('hint-role') },
+    pass:    { el: document.getElementById('pass'),    wrap: document.getElementById('f-pass'),    hint: document.getElementById('hint-pass') },
+    confirm: { el: document.getElementById('confirm'), wrap: document.getElementById('f-confirm'), hint: document.getElementById('hint-confirm') },
+  };
+
+  const submitBtn = document.getElementById('submitBtn');
+  const formView  = document.getElementById('formView');
+  const successPanel = document.getElementById('successPanel');
+  const resetBtn  = document.getElementById('resetBtn');
+
+  const segs = [1,2,3,4].map(i => document.getElementById('seg'+i));
+
+  const validators = {
+    name(v)    { return v.trim().length >= 2; },
+    email(v)   { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()); },
+    phone(v)   { return /^\+?[\d\s\-().]{7,15}$/.test(v.trim()); },
+    role(v)    { return v !== ''; },
+    pass(v)    { return v.length >= 8 && /[a-zA-Z]/.test(v) && /[0-9]/.test(v); },
+    confirm(v) { return v === fields.pass.el.value && v.length > 0; },
+  };
+
+  const hints = {
+    name:    { ok: 'Looks good!',                 err: 'At least 2 characters required' },
+    email:   { ok: 'Valid email address',          err: 'Enter a valid email (you@domain.com)' },
+    phone:   { ok: 'Valid phone number',           err: '7–15 digits, optional + prefix' },
+    role:    { ok: 'Role selected',                err: 'Please choose a role' },
+    pass:    { ok: 'Strong enough!',               err: '8+ chars with letters and numbers' },
+    confirm: { ok: 'Passwords match ✓',            err: 'Passwords do not match' },
+  };
+
+  function getPassStrength(v) {
+    let score = 0;
+    if (v.length >= 8)  score++;
+    if (v.length >= 12) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/[0-9]/.test(v)) score++;
+    if (/[^a-zA-Z0-9]/.test(v)) score++;
+    return Math.min(4, score);
+  }
+
+  function updateStrengthBar(v) {
+    const score = v ? getPassStrength(v) : 0;
+    const cls   = score <= 1 ? 'weak' : score <= 2 ? 'fair' : 'strong';
+    segs.forEach((s, i) => {
+      s.className = 'strength-seg' + (i < score ? ' ' + cls : '');
+    });
+  }
+
+  function validate(key, touched) {
+    const { el, wrap, hint } = fields[key];
+    const val = el.value;
+    if (!touched && val === '') {
+      wrap.classList.remove('valid', 'invalid');
+      hint.textContent = Object.values(hints[key])[1];
+      return false;
+    }
+    const ok = validators[key](val);
+    wrap.classList.toggle('valid',   ok);
+    wrap.classList.toggle('invalid', !ok);
+    hint.textContent = ok ? hints[key].ok : hints[key].err;
+    return ok;
+  }
+
+  function checkAll() {
+    const allOk = Object.keys(validators).every(k => validators[k](fields[k].el.value));
+    submitBtn.disabled = !allOk;
+  }
+
+  // Bind events
+  Object.keys(fields).forEach(key => {
+    const { el } = fields[key];
+    const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+
+    el.addEventListener(evt, () => {
+      if (key === 'pass') updateStrengthBar(el.value);
+      if (key === 'pass' && fields.confirm.el.value) validate('confirm', true);
+      validate(key, true);
+      checkAll();
+    });
+
+    el.addEventListener('blur', () => {
+      validate(key, true);
+      checkAll();
+    });
+  });
+
+  submitBtn.addEventListener('click', () => {
+    formView.style.animation = 'fadeOut 0.3s ease forwards';
+    setTimeout(() => {
+      formView.style.display = 'none';
+      successPanel.classList.add('show');
+    }, 280);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    Object.values(fields).forEach(({ el, wrap, hint }) => {
+      el.value = '';
+      wrap.classList.remove('valid', 'invalid');
+    });
+    updateStrengthBar('');
+    submitBtn.disabled = true;
+    successPanel.classList.remove('show');
+    formView.style.display = '';
+    formView.style.animation = 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both';
+  });
+
+  // Inline fade-out keyframes
+  const style = document.createElement('style');
+  style.textContent = `@keyframes fadeOut { to { opacity:0; transform:translateY(-10px); } }`;
+  document.head.appendChild(style);
+</script>
+</body>
+</html>
